@@ -13,10 +13,13 @@ return new class extends Migration
             $table->id();
             $table->foreignId('wallet_id')->constrained()->restrictOnDelete();
             $table->ulid('reference')->unique();
-            $table->string('provider_reference')->unique();
+            $table->string('provider');
+            $table->string('provider_reference');
             $table->bigInteger('amount');
             $table->jsonb('payload');
             $table->timestamps();
+
+            $table->unique(['provider', 'provider_reference']);
         });
 
         DB::statement('ALTER TABLE deposits ADD CONSTRAINT deposits_amount_positive CHECK (amount > 0)');
