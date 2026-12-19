@@ -5,23 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Webhook;
 
 use App\Http\Controllers\Api\BaseController;
-use App\Interfaces\Providers\PaymentProviderI;
 use App\Jobs\ProcessDepositWebhook;
+use App\Services\ProviderResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class PaymentWebhookController extends BaseController
 {
-    public function __invoke(Request $request, string $provider): JsonResponse
+    public function __invoke(Request $request, string $provider, ProviderResolver $providers): JsonResponse
     {
-        $class = config("providers.payment.{$provider}");
-
-        if (! $class) {
+        if (! $providers->has('payment', $provider)) {
             return $this->response('Unknown payment provider.', status: 404);
         }
 
-        /** @var PaymentProviderI $handler */
-        $handler = app($class);
+        $handler = $providers->payment($provider);
 
         if (! $handler->verifyWebhook($request)) {
             return $this->response('Invalid signature.', status: 401);

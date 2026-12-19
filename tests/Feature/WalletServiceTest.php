@@ -29,6 +29,7 @@ function newPurchase(Wallet $wallet, int $amount): Purchase
     return new Purchase([
         'wallet_id' => $wallet->id,
         'idempotency_key' => fake()->uuid(),
+        'supplier' => 'mock',
         'product_code' => 'airtime-mtn',
         'product_name' => 'MTN Airtime',
         'recipient' => '08030000000',

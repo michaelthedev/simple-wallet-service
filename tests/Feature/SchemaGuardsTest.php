@@ -14,6 +14,7 @@ function makePurchase(): Purchase
 
     return Purchase::create([
         'wallet_id' => $wallet->id,
+        'supplier' => 'mock',
         'product_code' => 'airtime-mtn',
         'product_name' => 'MTN Airtime',
         'idempotency_key' => 'key-1',

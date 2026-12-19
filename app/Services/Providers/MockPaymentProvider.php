@@ -13,10 +13,10 @@ final class MockPaymentProvider implements PaymentProviderI
 {
     public function verifyWebhook(Request $request): bool
     {
-        $secret = (string) config('demo.mock_payment.webhook_secret');
-        $signature = (string) $request->header('X-Signature');
+        $secret = config('demo.mock_payment.webhook_secret');
+        $signature = $request->header('X-Signature');
 
-        if ($secret === '' || $signature === '') {
+        if (! $secret || ! $signature) {
             return false;
         }
 
@@ -36,7 +36,7 @@ final class MockPaymentProvider implements PaymentProviderI
             provider: 'mock',
             providerReference: $data['reference'],
             customerEmail: $data['customer']['email'],
-            amount: (int) $data['amount'],
+            amount: $request->integer('data.amount'),
             successful: $data['status'] === 'success',
             payload: $request->all(),
         );

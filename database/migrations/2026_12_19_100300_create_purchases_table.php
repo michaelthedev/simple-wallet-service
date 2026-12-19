@@ -23,6 +23,7 @@ return new class extends Migration
             $table->bigInteger('cash_amount');
             $table->enum('status', array_column(TransactionStatus::cases(), 'value'))->default(TransactionStatus::Pending->value);
             $table->string('reason')->nullable();
+            $table->string('supplier');
             $table->string('supplier_reference')->nullable();
             $table->timestamps();
 
