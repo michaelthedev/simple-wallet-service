@@ -9,6 +9,6 @@ final readonly class SupplierWebhookData
     public function __construct(
         public string $supplier,
         public string $purchaseReference,
-        public SupplierResult $result,
+        public ProviderResult $result,
     ) {}
 }

@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('account_number');
             $table->enum('status', array_column(TransactionStatus::cases(), 'value'))->default(TransactionStatus::Pending->value);
             $table->string('reason')->nullable();
+            $table->string('provider');
             $table->string('payout_reference')->nullable();
             $table->timestamps();
 

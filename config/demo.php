@@ -27,4 +27,8 @@ return [
             'electricity-ikedc-prepaid' => ['name' => 'IKEDC Prepaid Token', 'min_amount' => 100_000, 'max_amount' => 10_000_000],
         ],
     ],
+
+    'mock_payout' => [
+        'failing_accounts' => ['0000000001'],
+    ],
 ];

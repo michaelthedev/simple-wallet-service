@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Providers;
 
-use App\DTO\SupplierResult;
+use App\DTO\ProviderResult;
 use App\DTO\SupplierWebhookData;
 use App\Enums\TransactionStatus;
 use App\Exceptions\SupplierTimeoutException;
@@ -26,7 +26,7 @@ final class MockSupplier implements SupplierProviderI
         return config('demo.mock_supplier.products');
     }
 
-    public function purchase(Purchase $purchase): SupplierResult
+    public function purchase(Purchase $purchase): ProviderResult
     {
         $outcome = config("demo.mock_supplier.outcomes.{$purchase->recipient}", 'success');
         $supplierReference = 'MOCK-'.Str::upper(Str::random(12));
@@ -43,18 +43,18 @@ final class MockSupplier implements SupplierProviderI
             throw new SupplierTimeoutException('Mock supplier did not respond in time.');
         }
 
-        return new SupplierResult($state, $supplierReference, $state === TransactionStatus::Failed ? 'Recipient not eligible for this product.' : null);
+        return new ProviderResult($state, $supplierReference, $state === TransactionStatus::Failed ? 'Recipient not eligible for this product.' : null);
     }
 
-    public function requery(Purchase $purchase): SupplierResult
+    public function requery(Purchase $purchase): ProviderResult
     {
         $state = Cache::get($this->cacheKey($purchase));
 
         if (! $state) {
-            return new SupplierResult(TransactionStatus::Failed, message: 'Order not found at supplier.');
+            return new ProviderResult(TransactionStatus::Failed, message: 'Order not found at supplier.');
         }
 
-        return new SupplierResult(TransactionStatus::from($state['status']), $state['supplier_reference']);
+        return new ProviderResult(TransactionStatus::from($state['status']), $state['supplier_reference']);
     }
 
     public function verifyWebhook(Request $request): bool
@@ -81,7 +81,7 @@ final class MockSupplier implements SupplierProviderI
         return new SupplierWebhookData(
             supplier: 'mock',
             purchaseReference: $data['reference'],
-            result: new SupplierResult(
+            result: new ProviderResult(
                 TransactionStatus::from($data['status']),
                 $data['supplier_reference'] ?? null,
                 $data['message'] ?? null,

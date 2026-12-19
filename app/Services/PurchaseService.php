@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\DTO\SupplierResult;
+use App\DTO\ProviderResult;
 use App\DTO\SupplierWebhookData;
 use App\Enums\BalanceType;
 use App\Enums\TransactionStatus;
@@ -92,9 +92,9 @@ final class PurchaseService
     /**
      * Applies a supplier outcome once. Late or repeated outcomes for a settled purchase are ignored.
      */
-    public function settle(Purchase $purchase, SupplierResult $result): Purchase
+    public function settle(Purchase $purchase, ProviderResult $result): Purchase
     {
-        $supplierFields = array_filter(['supplier_reference' => $result->supplierReference]);
+        $supplierFields = array_filter(['supplier_reference' => $result->reference]);
 
         match ($result->status) {
             TransactionStatus::Success => $this->transition($purchase, TransactionStatus::Success, [...$supplierFields, 'reason' => null]),

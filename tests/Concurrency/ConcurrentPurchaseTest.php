@@ -1,6 +1,6 @@
 <?php
 
-use App\DTO\SupplierResult;
+use App\DTO\ProviderResult;
 use App\Enums\BalanceType;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
@@ -34,7 +34,7 @@ it('refunds once when failure notifications for one purchase race', function () 
     $purchase = app(PurchaseService::class)->purchase($wallet, 'key', 'airtime-mtn', 30_000, '08000000003');
 
     $outcomes = runConcurrently(4, fn () => app(PurchaseService::class)
-        ->settle($purchase, new SupplierResult(TransactionStatus::Failed, message: 'Failed')));
+        ->settle($purchase, new ProviderResult(TransactionStatus::Failed, message: 'Failed')));
 
     expect($outcomes)->toEqual(['ok' => 4])
         ->and($purchase->fresh()->status)->toBe(TransactionStatus::Failed)

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Interfaces\Providers;
 
-use App\DTO\SupplierResult;
+use App\DTO\ProviderResult;
 use App\DTO\SupplierWebhookData;
 use App\Exceptions\SupplierTimeoutException;
 use App\Models\Purchase;
@@ -16,10 +16,10 @@ interface SupplierProviderI
     public function products(): array;
 
     /** @throws SupplierTimeoutException when no response arrives in time */
-    public function purchase(Purchase $purchase): SupplierResult;
+    public function purchase(Purchase $purchase): ProviderResult;
 
     /** @throws SupplierTimeoutException */
-    public function requery(Purchase $purchase): SupplierResult;
+    public function requery(Purchase $purchase): ProviderResult;
 
     public function verifyWebhook(Request $request): bool;
 
