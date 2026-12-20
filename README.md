@@ -117,7 +117,7 @@ Import `postman/simple-wallet-service.postman_collection.json`, then paste a see
 }
 ```
 
-The webhook is verified, then queued. With `queue:work` running, the wallet gets ₦10,000 cash plus the ₦100 deposit bonus. Sending the same reference again is acknowledged, but nothing is credited a second time. A `status` other than `success` is ignored.
+The signature is checked, then the notification is queued. The job confirms the transaction with the provider before crediting, and credits what the provider confirms. With `queue:work` running, the wallet gets ₦10,000 cash plus the ₦100 deposit bonus. Sending the same reference again is acknowledged, but nothing is credited a second time. A `status` other than `success` is ignored.
 
 ### Purchase
 

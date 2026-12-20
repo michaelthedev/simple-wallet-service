@@ -23,6 +23,15 @@ final class DepositService
      */
     public function process(DepositWebhookData $data): ?Deposit
     {
+        if (! $data->successful) {
+            Log::warning('Deposit not confirmed as successful by provider', [
+                'provider' => $data->provider,
+                'provider_reference' => $data->providerReference,
+            ]);
+
+            return null;
+        }
+
         $wallet = User::where('email', $data->customerEmail)->first()?->wallet;
 
         if (! $wallet) {

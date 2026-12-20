@@ -41,4 +41,9 @@ final class MockPaymentProvider implements PaymentProviderI
             payload: $request->all(),
         );
     }
+
+    public function verifyTransaction(DepositWebhookData $data): DepositWebhookData
+    {
+        return $data;
+    }
 }

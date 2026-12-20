@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\DTO\DepositWebhookData;
 use App\Services\DepositService;
+use App\Services\ProviderResolver;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -21,8 +22,8 @@ final class ProcessDepositWebhook implements ShouldQueue
         public readonly DepositWebhookData $data,
     ) {}
 
-    public function handle(DepositService $deposits): void
+    public function handle(ProviderResolver $providers, DepositService $deposits): void
     {
-        $deposits->process($this->data);
+        $deposits->process($providers->payment($this->data->provider)->verifyTransaction($this->data));
     }
 }

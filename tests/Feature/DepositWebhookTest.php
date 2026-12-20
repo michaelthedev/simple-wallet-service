@@ -1,8 +1,12 @@
 <?php
 
+use App\DTO\DepositWebhookData;
+use App\Interfaces\Providers\PaymentProviderI;
 use App\Jobs\ProcessDepositWebhook;
 use App\Models\Deposit;
 use App\Models\User;
+use App\Services\Providers\MockPaymentProvider;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -115,4 +119,46 @@ it('logs notifications for unknown customers without crediting anyone', function
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn ($message) => $message === 'Deposit webhook for unknown customer');
     expect(Deposit::count())->toBe(0);
+});
+
+function providerConfirms(int $amount, bool $successful): void
+{
+    app()->instance(MockPaymentProvider::class, new class(new MockPaymentProvider, $amount, $successful) implements PaymentProviderI
+    {
+        public function __construct(private MockPaymentProvider $mock, private int $amount, private bool $successful) {}
+
+        public function verifyWebhook(Request $request): bool
+        {
+            return $this->mock->verifyWebhook($request);
+        }
+
+        public function parseWebhook(Request $request): DepositWebhookData
+        {
+            return $this->mock->parseWebhook($request);
+        }
+
+        public function verifyTransaction(DepositWebhookData $data): DepositWebhookData
+        {
+            return new DepositWebhookData($data->provider, $data->providerReference, $data->customerEmail, $this->amount, $this->successful, $data->payload);
+        }
+    });
+}
+
+it('credits the amount the provider confirms, not the amount in the webhook', function () {
+    $user = User::factory()->create();
+    providerConfirms(amount: 150_000, successful: true);
+
+    sendPaymentWebhook(paymentData($user->email, 900_000))->assertOk();
+
+    expect($user->wallet->fresh()->cash_balance)->toBe(150_000)
+        ->and(Deposit::sole()->amount)->toBe(150_000);
+});
+
+it('credits nothing when the provider does not confirm the payment', function () {
+    $user = User::factory()->create();
+    providerConfirms(amount: 900_000, successful: false);
+
+    sendPaymentWebhook(paymentData($user->email, 900_000))->assertOk();
+
+    expect(Deposit::count())->toBe(0)->and($user->wallet->fresh()->cash_balance)->toBe(0);
 });

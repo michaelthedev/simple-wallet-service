@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\DTO\SupplierWebhookData;
+use App\Services\ProviderResolver;
 use App\Services\PurchaseService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,8 +22,8 @@ final class ProcessSupplierWebhook implements ShouldQueue
         public readonly SupplierWebhookData $data,
     ) {}
 
-    public function handle(PurchaseService $purchases): void
+    public function handle(ProviderResolver $providers, PurchaseService $purchases): void
     {
-        $purchases->applyWebhook($this->data);
+        $purchases->applyWebhook($providers->supplier($this->data->supplier)->verifyTransaction($this->data));
     }
 }

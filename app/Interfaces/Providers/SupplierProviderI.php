@@ -24,4 +24,6 @@ interface SupplierProviderI
     public function verifyWebhook(Request $request): bool;
 
     public function parseWebhook(Request $request): SupplierWebhookData;
+
+    public function verifyTransaction(SupplierWebhookData $data): SupplierWebhookData;
 }

@@ -1,11 +1,16 @@
 <?php
 
+use App\DTO\ProviderResult;
+use App\DTO\SupplierWebhookData;
 use App\Enums\BalanceType;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
+use App\Interfaces\Providers\SupplierProviderI;
 use App\Models\Purchase;
 use App\Models\User;
+use App\Services\Providers\MockSupplier;
 use App\Services\WalletService;
+use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 
 const FAIL_NUMBER = '08000000001';
@@ -168,4 +173,49 @@ it('rejects supplier webhooks with a bad signature or unknown supplier', functio
 
 it('requires authentication', function () {
     $this->postJson('/api/purchases', [], ['Idempotency-Key' => 'k'])->assertUnauthorized();
+});
+
+it('applies the status the supplier confirms, not the status in the webhook', function () {
+    $user = customer();
+    $reference = buy($user, ['recipient' => PENDING_NUMBER])->json('data.reference');
+
+    app()->instance(MockSupplier::class, new class(new MockSupplier) implements SupplierProviderI
+    {
+        public function __construct(private MockSupplier $mock) {}
+
+        public function products(): array
+        {
+            return $this->mock->products();
+        }
+
+        public function purchase(Purchase $purchase): ProviderResult
+        {
+            return $this->mock->purchase($purchase);
+        }
+
+        public function requery(Purchase $purchase): ProviderResult
+        {
+            return $this->mock->requery($purchase);
+        }
+
+        public function verifyWebhook(Request $request): bool
+        {
+            return $this->mock->verifyWebhook($request);
+        }
+
+        public function parseWebhook(Request $request): SupplierWebhookData
+        {
+            return $this->mock->parseWebhook($request);
+        }
+
+        public function verifyTransaction(SupplierWebhookData $data): SupplierWebhookData
+        {
+            return new SupplierWebhookData($data->supplier, $data->purchaseReference, new ProviderResult(TransactionStatus::Failed, message: 'Confirmed failed'));
+        }
+    });
+
+    sendSupplierWebhook($reference, 'success')->assertOk();
+
+    expect(Purchase::sole()->status)->toBe(TransactionStatus::Failed)
+        ->and(balances($user))->toBe(['bonus_balance' => 50_000, 'cash_balance' => 100_000]);
 });

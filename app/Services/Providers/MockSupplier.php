@@ -89,6 +89,11 @@ final class MockSupplier implements SupplierProviderI
         );
     }
 
+    public function verifyTransaction(SupplierWebhookData $data): SupplierWebhookData
+    {
+        return $data;
+    }
+
     private function cacheKey(Purchase $purchase): string
     {
         return "mock_supplier:order:{$purchase->reference}";

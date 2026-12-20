@@ -12,4 +12,6 @@ interface PaymentProviderI
     public function verifyWebhook(Request $request): bool;
 
     public function parseWebhook(Request $request): DepositWebhookData;
+
+    public function verifyTransaction(DepositWebhookData $data): DepositWebhookData;
 }
