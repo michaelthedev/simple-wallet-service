@@ -1,0 +1,1198 @@
+{
+  "info": {
+    "_postman_id": "094e235b-3c00-4f56-88f1-23314c6eef5c",
+    "name": "Simple Wallet Service",
+    "description": "Run `php artisan migrate --seed`, paste a printed token into the `token` collection variable, then keep `php artisan serve` and `php artisan queue:work` running. Amounts are in kobo. Webhook requests sign their own body with the secrets in the collection variables, which match `.env.example`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "32154248"
+  },
+  "item": [
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "Get balances",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallet"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get transaction history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallet",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Deposits (payment provider webhook)",
+      "item": [
+        {
+          "name": "Deposit - new reference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the exact body that is sent: resolve variables once, then HMAC-SHA512 it.",
+                  "const body = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.raw = body;",
+                  "const secret = pm.collectionVariables.get(pm.info.requestName.startsWith('Supplier') ? 'supplierWebhookSecret' : 'paymentWebhookSecret');",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: CryptoJS.HmacSHA512(body, secret).toString(CryptoJS.enc.Hex) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"charge.completed\",\n  \"data\": {\n    \"reference\": \"PAY-{{$guid}}\",\n    \"amount\": 1000000,\n    \"status\": \"success\",\n    \"customer\": {\n      \"email\": \"{{customerEmail}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/payments/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "payments",
+                "mock"
+              ]
+            },
+            "description": "Credits cash (and the deposit bonus from ₦5,000) once the queue worker runs."
+          },
+          "response": []
+        },
+        {
+          "name": "Deposit - fixed reference (send twice, credited once)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the exact body that is sent: resolve variables once, then HMAC-SHA512 it.",
+                  "const body = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.raw = body;",
+                  "const secret = pm.collectionVariables.get(pm.info.requestName.startsWith('Supplier') ? 'supplierWebhookSecret' : 'paymentWebhookSecret');",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: CryptoJS.HmacSHA512(body, secret).toString(CryptoJS.enc.Hex) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"charge.completed\",\n  \"data\": {\n    \"reference\": \"PAY-DEMO-001\",\n    \"amount\": 10000,\n    \"status\": \"success\",\n    \"customer\": {\n      \"email\": \"{{customerEmail}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/payments/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "payments",
+                "mock"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deposit - failed payment (ignored)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the exact body that is sent: resolve variables once, then HMAC-SHA512 it.",
+                  "const body = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.raw = body;",
+                  "const secret = pm.collectionVariables.get(pm.info.requestName.startsWith('Supplier') ? 'supplierWebhookSecret' : 'paymentWebhookSecret');",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: CryptoJS.HmacSHA512(body, secret).toString(CryptoJS.enc.Hex) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ignored', () => pm.expect(pm.response.json().message).to.include('ignored'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"charge.completed\",\n  \"data\": {\n    \"reference\": \"PAY-{{$guid}}\",\n    \"amount\": 1000000,\n    \"status\": \"failed\",\n    \"customer\": {\n      \"email\": \"{{customerEmail}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/payments/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "payments",
+                "mock"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deposit - forged signature (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: 'forged-signature' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"charge.completed\",\n  \"data\": {\n    \"reference\": \"PAY-{{$guid}}\",\n    \"amount\": 1000000,\n    \"status\": \"success\",\n    \"customer\": {\n      \"email\": \"{{customerEmail}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/payments/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "payments",
+                "mock"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Purchases",
+      "item": [
+        {
+          "name": "Purchase - success (bonus first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json().data;",
+                  "if (data && data.reference) pm.collectionVariables.set('purchaseReference', data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08031234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Purchase - success (bonus first)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/purchases",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "purchases"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Host",
+                  "value": "localhost:8000"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                },
+                {
+                  "key": "X-Powered-By",
+                  "value": "PHP/8.5.13"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-cache, private"
+                },
+                {
+                  "key": "Date",
+                  "value": "Sun, 20 Dec 2026 19:30:31 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                },
+                {
+                  "key": "X-Clockwork-Id",
+                  "value": "1797795031-7611-159368668"
+                },
+                {
+                  "key": "X-Clockwork-Version",
+                  "value": "5.3.5"
+                },
+                {
+                  "key": "Server-Timing",
+                  "value": "app; dur=157.36103057861; desc=\"Application\", db; dur=64.36; desc=\"Database\", timeline-event-0; dur=132.33709335327; desc=\"Controller\""
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Purchase successful.\",\n  \"data\": {\n    \"reference\": \"01maaeyas3jk0wrqfb1bcszvct\",\n    \"product_code\": \"airtime-mtn\",\n    \"product_name\": \"MTN Airtime\",\n    \"recipient\": \"08031234567\",\n    \"amount\": 80000,\n    \"bonus_amount\": 10000,\n    \"cash_amount\": 70000,\n    \"status\": \"success\",\n    \"reason\": null,\n    \"created_at\": \"2026-12-20T19:30:31.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Purchase - supplier failure (refunded)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "const data = pm.response.json().data;",
+                  "if (data && data.reference) pm.collectionVariables.set('purchaseReference', data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Purchase - supplier failure (refunded)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08000000001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/purchases",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "purchases"
+                  ]
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Host",
+                  "value": "localhost:8000"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                },
+                {
+                  "key": "X-Powered-By",
+                  "value": "PHP/8.5.13"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-cache, private"
+                },
+                {
+                  "key": "Date",
+                  "value": "Sun, 20 Dec 2026 19:30:58 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                },
+                {
+                  "key": "X-Clockwork-Id",
+                  "value": "1797795058-3133-1328156147"
+                },
+                {
+                  "key": "X-Clockwork-Version",
+                  "value": "5.3.5"
+                },
+                {
+                  "key": "Server-Timing",
+                  "value": "app; dur=166.79215431213; desc=\"Application\", db; dur=101.8; desc=\"Database\", timeline-event-0; dur=142.06385612488; desc=\"Controller\""
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Purchase failed. Your wallet has been refunded.\",\n  \"data\": {\n    \"reference\": \"01maaez4qfmd2hzsx329hmb0h0\",\n    \"product_code\": \"airtime-mtn\",\n    \"product_name\": \"MTN Airtime\",\n    \"recipient\": \"08000000001\",\n    \"amount\": 80000,\n    \"bonus_amount\": 0,\n    \"cash_amount\": 80000,\n    \"status\": \"failed\",\n    \"reason\": \"Recipient not eligible for this product.\",\n    \"created_at\": \"2026-12-20T19:30:58.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Purchase - supplier timeout (pending, no refund)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "const data = pm.response.json().data;",
+                  "if (data && data.reference) pm.collectionVariables.set('purchaseReference', data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08000000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            },
+            "description": "Settles as success after `php artisan purchases:requery` (pending for 2+ minutes) or the scheduler."
+          },
+          "response": [
+            {
+              "name": "Purchase - supplier timeout (pending, no refund)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08000000002\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/purchases",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "purchases"
+                  ]
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Host",
+                  "value": "localhost:8000"
+                },
+                {
+                  "key": "Connection",
+                  "value": "close"
+                },
+                {
+                  "key": "X-Powered-By",
+                  "value": "PHP/8.5.13"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-cache, private"
+                },
+                {
+                  "key": "Date",
+                  "value": "Sun, 20 Dec 2026 19:31:48 GMT"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                },
+                {
+                  "key": "X-Clockwork-Id",
+                  "value": "1797795108-4184-675135524"
+                },
+                {
+                  "key": "X-Clockwork-Version",
+                  "value": "5.3.5"
+                },
+                {
+                  "key": "Server-Timing",
+                  "value": "app; dur=125.70905685425; desc=\"Application\", db; dur=63.84; desc=\"Database\", timeline-event-0; dur=103.46698760986; desc=\"Controller\""
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Purchase is being processed.\",\n  \"data\": {\n    \"reference\": \"01maaf0nmhqg4y0rcc420pqjvf\",\n    \"product_code\": \"airtime-mtn\",\n    \"product_name\": \"MTN Airtime\",\n    \"recipient\": \"08000000002\",\n    \"amount\": 80000,\n    \"bonus_amount\": 0,\n    \"cash_amount\": 80000,\n    \"status\": \"pending\",\n    \"reason\": \"supplier_timeout\",\n    \"created_at\": \"2026-12-20T19:31:48.000000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Purchase - supplier pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "const data = pm.response.json().data;",
+                  "if (data && data.reference) pm.collectionVariables.set('purchaseReference', data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 80000,\n  \"recipient\": \"08000000003\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            },
+            "description": "Saves the reference; settle it with a Supplier webhook request below."
+          },
+          "response": []
+        },
+        {
+          "name": "Purchase - fixed idempotency key (send twice, charged once)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "purchase-replay-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"airtime-mtn\",\n  \"amount\": 5000,\n  \"recipient\": \"08031234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Purchase - invalid product (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"unknown\",\n  \"amount\": 80000,\n  \"recipient\": \"08031234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "purchases"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Supplier status webhook",
+      "item": [
+        {
+          "name": "Supplier webhook - mark last purchase failed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the exact body that is sent: resolve variables once, then HMAC-SHA512 it.",
+                  "const body = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.raw = body;",
+                  "const secret = pm.collectionVariables.get(pm.info.requestName.startsWith('Supplier') ? 'supplierWebhookSecret' : 'paymentWebhookSecret');",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: CryptoJS.HmacSHA512(body, secret).toString(CryptoJS.enc.Hex) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"reference\": \"{{purchaseReference}}\",\n    \"status\": \"failed\",\n    \"supplier_reference\": \"SUP-{{$timestamp}}\",\n    \"message\": \"Network declined\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/suppliers/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "suppliers",
+                "mock"
+              ]
+            },
+            "description": "Uses `purchaseReference`, saved by the last Purchase request. Refunds once; ignored if the purchase is already final."
+          },
+          "response": []
+        },
+        {
+          "name": "Supplier webhook - mark last purchase successful",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the exact body that is sent: resolve variables once, then HMAC-SHA512 it.",
+                  "const body = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.raw = body;",
+                  "const secret = pm.collectionVariables.get(pm.info.requestName.startsWith('Supplier') ? 'supplierWebhookSecret' : 'paymentWebhookSecret');",
+                  "pm.request.headers.upsert({ key: 'X-Signature', value: CryptoJS.HmacSHA512(body, secret).toString(CryptoJS.enc.Hex) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"reference\": \"{{purchaseReference}}\",\n    \"status\": \"success\",\n    \"supplier_reference\": \"SUP-{{$timestamp}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/suppliers/mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "suppliers",
+                "mock"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Withdrawals",
+      "item": [
+        {
+          "name": "Withdrawal - success (cash only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 30000,\n  \"bank_code\": \"058\",\n  \"account_number\": \"0123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "withdrawals"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Withdrawal - payout fails (refunded)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 30000,\n  \"bank_code\": \"058\",\n  \"account_number\": \"0000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "withdrawals"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Withdrawal - fixed idempotency key (send twice, deducted once)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "withdrawal-replay-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000,\n  \"bank_code\": \"058\",\n  \"account_number\": \"0123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "withdrawals"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Withdrawal - more than cash balance (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 999999999,\n  \"bank_code\": \"058\",\n  \"account_number\": \"0123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "withdrawals"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "pm.request.addHeader(\"Accept:application/json\");"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "customerEmail",
+      "value": "michael@example.com"
+    },
+    {
+      "key": "paymentWebhookSecret",
+      "value": "demo-payment-secret"
+    },
+    {
+      "key": "supplierWebhookSecret",
+      "value": "demo-supplier-secret"
+    },
+    {
+      "key": "purchaseReference",
+      "value": ""
+    }
+  ]
+}
