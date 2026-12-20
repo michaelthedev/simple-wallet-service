@@ -22,7 +22,12 @@ it('returns the cash and bonus balances', function () {
 
     $this->actingAs($user, 'sanctum')->getJson('/api/wallet')
         ->assertOk()
-        ->assertJsonPath('data', ['cash_balance' => 100_000, 'bonus_balance' => 50_000]);
+        ->assertJsonPath('data', [
+            'cash_balance' => 100_000,
+            'cash_balance_formatted' => '₦1,000.00',
+            'bonus_balance' => 50_000,
+            'bonus_balance_formatted' => '₦500.00',
+        ]);
 });
 
 it('lists the wallet history newest first with status, balance and source', function () {
@@ -45,6 +50,8 @@ it('lists the wallet history newest first with status, balance and source', func
             ['bonus_credit', 'bonus', 'credit', 50_000, 50_000, 'success'],
         ])
         ->and($rows[0]['source_reference'])->toBe($purchase->reference)
+        ->and($rows[0]['amount_formatted'])->toBe('₦300.00')
+        ->and($rows[0]['balance_after_formatted'])->toBe('₦1,000.00')
         ->and($rows[0])->toHaveKeys(['reference', 'description', 'created_at']);
 });
 

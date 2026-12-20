@@ -14,3 +14,10 @@ if (! function_exists('api_response')) {
         ], $status);
     }
 }
+
+if (! function_exists('format_naira')) {
+    function format_naira(int $kobo): string
+    {
+        return sprintf('₦%s.%02d', number_format(intdiv($kobo, 100)), $kobo % 100);
+    }
+}

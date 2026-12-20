@@ -15,7 +15,9 @@ final class WalletController extends BaseController
 
         return $this->response('Wallet balance', [
             'cash_balance' => $wallet->cash_balance,
+            'cash_balance_formatted' => format_naira($wallet->cash_balance),
             'bonus_balance' => $wallet->bonus_balance,
+            'bonus_balance_formatted' => format_naira($wallet->bonus_balance),
         ]);
     }
 
