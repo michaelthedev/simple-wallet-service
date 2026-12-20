@@ -23,8 +23,8 @@ final class ReconcileWallets extends Command
             ->leftJoin('wallet_transactions as t', 't.wallet_id', '=', 'w.id')
             ->groupBy('w.id', 'w.cash_balance', 'w.bonus_balance')
             ->select('w.id', 'w.cash_balance', 'w.bonus_balance')
-            ->selectRaw("COALESCE(SUM(CASE WHEN t.balance_type = 'cash' THEN {$signed} END), 0) AS history_cash", $credits)
-            ->selectRaw("COALESCE(SUM(CASE WHEN t.balance_type = 'bonus' THEN {$signed} END), 0) AS history_bonus", $credits)
+            ->selectRaw("COALESCE(SUM(CASE WHEN t.balance_type = 'cash' THEN $signed END), 0) AS history_cash", $credits)
+            ->selectRaw("COALESCE(SUM(CASE WHEN t.balance_type = 'bonus' THEN $signed END), 0) AS history_bonus", $credits)
             ->get()
             ->filter(fn ($row) => $row->cash_balance != $row->history_cash || $row->bonus_balance != $row->history_bonus);
 

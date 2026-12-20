@@ -46,7 +46,7 @@ final class WithdrawalService
                     'account_number' => $accountNumber,
                 ]);
 
-                $this->walletService->debit($wallet, BalanceType::Cash, $amount, TransactionType::Withdrawal, "Withdrawal to {$accountNumber}", $withdrawal);
+                $this->walletService->debit($wallet, BalanceType::Cash, $amount, TransactionType::Withdrawal, "Withdrawal to $accountNumber", $withdrawal);
 
                 return $withdrawal;
             });

@@ -112,7 +112,7 @@ final class PurchaseService
                 return;
             }
 
-            $description = "Refund: {$purchase->product_name}";
+            $description = "Refund: $purchase->product_name";
 
             if ($purchase->bonus_amount > 0) {
                 $this->walletService->credit($purchase->wallet, BalanceType::Bonus, $purchase->bonus_amount, TransactionType::PurchaseRefund, $description, $purchase);

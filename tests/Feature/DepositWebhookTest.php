@@ -22,7 +22,7 @@ function sendPaymentWebhook(array $data, ?string $signature = null, string $prov
 {
     $body = json_encode(['event' => 'charge.completed', 'data' => $data]);
 
-    return test()->call('POST', "/api/webhooks/payments/{$provider}", server: [
+    return test()->call('POST', "/api/webhooks/payments/$provider", server: [
         'CONTENT_TYPE' => 'application/json',
         'HTTP_ACCEPT' => 'application/json',
         'HTTP_X_SIGNATURE' => $signature ?? hash_hmac('sha512', $body, 'test-secret'),

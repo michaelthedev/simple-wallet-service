@@ -19,7 +19,7 @@ final class RequeryPendingPurchases extends Command
     {
         $purchases = Purchase::where('status', TransactionStatus::Pending)
             ->where('created_at', '<=', now()->subMinutes(2))
-            ->orderBy('created_at')
+            ->oldest()
             ->limit(100)
             ->get();
 

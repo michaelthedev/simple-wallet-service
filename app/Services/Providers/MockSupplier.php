@@ -28,7 +28,7 @@ final class MockSupplier implements SupplierProviderI
 
     public function purchase(Purchase $purchase): ProviderResult
     {
-        $outcome = config("demo.mock_supplier.outcomes.{$purchase->recipient}", 'success');
+        $outcome = config("demo.mock_supplier.outcomes.$purchase->recipient", 'success');
         $supplierReference = 'MOCK-'.Str::upper(Str::random(12));
 
         $state = match ($outcome) {
@@ -96,6 +96,6 @@ final class MockSupplier implements SupplierProviderI
 
     private function cacheKey(Purchase $purchase): string
     {
-        return "mock_supplier:order:{$purchase->reference}";
+        return "mock_supplier:order:$purchase->reference";
     }
 }

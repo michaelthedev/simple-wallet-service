@@ -28,15 +28,15 @@ final class ProviderResolver
 
     public function has(string $type, string $name): bool
     {
-        return is_string(config("providers.{$type}.{$name}"));
+        return is_string(config("providers.$type.$name"));
     }
 
     private function resolve(string $type, string $name): object
     {
         if (! $this->has($type, $name)) {
-            throw new InvalidArgumentException("Unknown {$type} provider: {$name}");
+            throw new InvalidArgumentException("Unknown $type provider: $name");
         }
 
-        return app(config("providers.{$type}.{$name}"));
+        return app(config("providers.$type.$name"));
     }
 }

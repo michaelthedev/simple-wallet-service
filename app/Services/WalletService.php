@@ -26,7 +26,7 @@ final class WalletService
         Deposit|Purchase|Withdrawal|null $source = null,
     ): WalletTransaction {
         if (! $type->isCredit()) {
-            throw new InvalidArgumentException("{$type->value} is not a credit.");
+            throw new InvalidArgumentException("$type->value is not a credit.");
         }
 
         return DB::transaction(fn () => $this->apply($this->lock($wallet->id), $balance, $amount, $type, $description, $source));
@@ -41,7 +41,7 @@ final class WalletService
         Deposit|Purchase|Withdrawal|null $source = null,
     ): WalletTransaction {
         if ($type->isCredit()) {
-            throw new InvalidArgumentException("{$type->value} is not a debit.");
+            throw new InvalidArgumentException("$type->value is not a debit.");
         }
 
         return DB::transaction(fn () => $this->apply($this->lock($wallet->id), $balance, $amount, $type, $description, $source));
@@ -63,7 +63,7 @@ final class WalletService
             $purchase->cash_amount = $purchase->amount - $purchase->bonus_amount;
             $purchase->save();
 
-            $description = "Purchase: {$purchase->product_name}";
+            $description = "Purchase: $purchase->product_name";
 
             if ($purchase->bonus_amount > 0) {
                 $this->apply($wallet, BalanceType::Bonus, $purchase->bonus_amount, TransactionType::Purchase, $description, $purchase);

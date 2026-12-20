@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
 
             $token = $user->createToken('demo')->plainTextToken;
 
-            $this->command->info("{$user->email} (wallet #{$user->wallet->id}) token: {$token}");
+            $this->command->info("$user->email (wallet #{$user->wallet->id}) token: $token");
         }
     }
 }
